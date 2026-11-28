@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MPD file Generated with GPAC version 0.5.1-DEV-rev4736M  on 2013-09-11T11:34:45Z-->
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" minBufferTime="PT1.500000S" type="static" mediaPresentationDuration="PT30S" profiles="urn:mpeg:dash:profile:isoff-live:2011 urn:cta:wave:test-content">
+  <BaseURL>video-avc1/</BaseURL>
+  <Period id="1" duration="PT0H9M54.00S">
+    <AdaptationSet contentType="video" id="video-avc1" mimeType="video/mp4 profiles='cmfc'" codecs="avc1.42c01f"  maxWidth="1280" maxHeight="720" maxFrameRate="24" par="16:9" segmentProfiles="cmfs,cmff" segmentAlignment="true" startWithSAP="1">
+      <SegmentTemplate timescale="12288" media="$RepresentationID$/$Number$.mp4" initialization="$RepresentationID$/0.mp4">
+          <SegmentTimeline>
+            <S d="24576" r="-1" />
+          </SegmentTimeline>
+      </SegmentTemplate>
+      <Representation id="video-avc1/1" width="1280" height="720" frameRate="24" sar="1:1"  bandwidth="1541383"/>  
+      <Representation id="video-avc1/2" width="1280" height="720" frameRate="24" sar="1:1" bandwidth="2517761"/>
+      <Representation id="video-avc1/3" width="1280" height="720" frameRate="24" sar="1:1" bandwidth="4399711"/>
+    </AdaptationSet>
+  </Period>
+</MPD>

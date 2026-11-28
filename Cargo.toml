@@ -1,0 +1,30 @@
+[package]
+name = "cleaver-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1.53.1", features = ["full"] }
+image = "0.25"
+clap = { version = "4.6.5", features = ["derive"]}
+dirs = "6.0.0"
+colored = "3.1.1"
+dash-mpd = "0.20.4"
+uuid = { version = "1.26", features = ["v4", "v7", "serde"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0"
+chrono = "0.4.45"
+turso = "0.8.1"
+
+[target.'cfg(windows)'.dependencies]
+dxgi-capture-rs = "1.2.2"
+wgc = "3.1.0"
+wasapi = "0.25.0"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Performance",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
