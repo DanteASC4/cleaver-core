@@ -28,3 +28,10 @@ pub struct ClipHistory {
     pub created_at_ms: i64,
     pub status: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ClipSummary {
+    #[serde(flatten)]
+    pub clip: ClipHistory,
+    pub preview_thumbnail_count: u32,
+}

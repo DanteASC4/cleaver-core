@@ -6,9 +6,10 @@ use uuid::{NoContext, Timestamp, Uuid};
 
 use crate::{
     audio::AudioCaptureTarget,
+    clip_preview,
     db::Database,
     fragment::FragStore,
-    models::{ClipHistory, MarkerDto, RecordingHistory},
+    models::{ClipHistory, ClipSummary, MarkerDto, RecordingHistory},
     paths::PathMan,
     platform::ScreenCapture,
     playback::PlaybackSnapshot,
@@ -88,7 +89,7 @@ pub enum CoreCommand {
     },
     Export {
         etype: ExportType,
-        respond: oneshot::Sender<Result<Option<ClipHistory>, String>>,
+        respond: oneshot::Sender<Result<Option<ClipSummary>, String>>,
     },
     GetSettings {
         respond: oneshot::Sender<RecordingSettings>,
@@ -109,12 +110,12 @@ pub enum CoreCommand {
     },
     ListRecentClips {
         limit: u32,
-        respond: oneshot::Sender<Result<Vec<ClipHistory>, String>>,
+        respond: oneshot::Sender<Result<Vec<ClipSummary>, String>>,
     },
     RenameClip {
         clip_id: Uuid,
         title: String,
-        respond: oneshot::Sender<Result<Option<ClipHistory>, String>>,
+        respond: oneshot::Sender<Result<Option<ClipSummary>, String>>,
     },
     DeleteClip {
         clip_id: Uuid,
@@ -353,11 +354,22 @@ impl SessionMan {
         Ok(settings)
     }
 
+    async fn clip_summary(&self, clip: ClipHistory) -> ClipSummary {
+        let preview_thumbnail_count = clip_preview::count_clip_previews(
+            &self.shared_pathman.clip_thumbnail_dir(clip.id),
+        )
+        .await;
+        ClipSummary {
+            clip,
+            preview_thumbnail_count,
+        }
+    }
+
     async fn rename_clip(
         &self,
         clip_id: Uuid,
         title: String,
-    ) -> Result<Option<ClipHistory>, String> {
+    ) -> Result<Option<ClipSummary>, String> {
         let Some(mut clip) = self
             .database
             .get_clip(clip_id)
@@ -412,7 +424,7 @@ impl SessionMan {
             return Err(format!("Clip rename persistence failed: {error}"));
         }
 
-        Ok(Some(clip))
+        Ok(Some(self.clip_summary(clip).await))
     }
 
     async fn delete_clip(&self, clip_id: Uuid) -> Result<bool, String> {
@@ -449,6 +461,14 @@ impl SessionMan {
         if moved {
             if let Err(error) = tokio::fs::remove_file(&tombstone_path).await {
                 crate::error_log::log_error("clip deletion cleanup", error);
+            }
+        }
+
+        if let Err(error) =
+            tokio::fs::remove_dir_all(self.shared_pathman.clip_thumbnail_dir(clip_id)).await
+        {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                crate::error_log::log_error("clip preview cleanup", error);
             }
         }
 
@@ -680,8 +700,10 @@ impl SessionMan {
                     }
 
                     let database = self.database.clone();
+                    let clip_id = Uuid::new_v4();
+                    let preview_dir = self.shared_pathman.clip_thumbnail_dir(clip_id);
                     tokio::spawn(async move {
-                        let result: Result<Option<ClipHistory>, String> = match resp_rx.await {
+                        let result: Result<Option<ClipSummary>, String> = match resp_rx.await {
                             Ok(Ok(Some(path))) => {
                                 let path_buf = std::path::PathBuf::from(&path);
                                 let title = path_buf
@@ -691,7 +713,7 @@ impl SessionMan {
                                     .to_string();
                                 let created_at: DateTime<Utc> = SystemTime::now().into();
                                 let clip = ClipHistory {
-                                    id: Uuid::new_v4(),
+                                    id: clip_id,
                                     recording_id,
                                     title,
                                     path,
@@ -700,7 +722,26 @@ impl SessionMan {
                                 };
 
                                 match database.create_clip(&clip).await {
-                                    Ok(()) => Ok(Some(clip)),
+                                    Ok(()) => {
+                                        let clip_path = std::path::PathBuf::from(&clip.path);
+                                        tokio::spawn(async move {
+                                            if let Err(error) = clip_preview::write_clip_previews(
+                                                &clip_path,
+                                                &preview_dir,
+                                            )
+                                            .await
+                                            {
+                                                crate::error_log::log_error(
+                                                    "clip preview generation",
+                                                    error,
+                                                );
+                                            }
+                                        });
+                                        Ok(Some(ClipSummary {
+                                            clip,
+                                            preview_thumbnail_count: 0,
+                                        }))
+                                    }
                                     Err(error) => Err(format!("Clip persistence failed: {error}")),
                                 }
                             }
@@ -755,11 +796,16 @@ impl SessionMan {
                     let _ = respond.send(result);
                 }
                 CoreCommand::ListRecentClips { limit, respond } => {
-                    let result = self
-                        .database
-                        .list_recent_clips(limit)
-                        .await
-                        .map_err(|e| format!("Recent clip query failed: {e}"));
+                    let result = match self.database.list_recent_clips(limit).await {
+                        Ok(clips) => {
+                            let mut summaries = Vec::with_capacity(clips.len());
+                            for clip in clips {
+                                summaries.push(self.clip_summary(clip).await);
+                            }
+                            Ok(summaries)
+                        }
+                        Err(error) => Err(format!("Recent clip query failed: {error}")),
+                    };
                     let _ = respond.send(result);
                 }
                 CoreCommand::RenameClip {

@@ -1,5 +1,6 @@
 use dirs::{cache_dir, config_dir, data_dir, video_dir};
 use std::path::{Path, PathBuf};
+use uuid::Uuid;
 
 #[derive(Clone, Debug)]
 pub struct RecordingPaths {
@@ -139,6 +140,12 @@ impl PathMan {
             frag_root,
             clips_root: self.clips_root.clone(),
         }
+    }
+
+    pub fn clip_thumbnail_dir(&self, clip_id: Uuid) -> PathBuf {
+        self.frag_root
+            .join("clip-thumbnails")
+            .join(clip_id.to_string())
     }
 
     pub fn chunk_file_name_fmt(frag_num: u32) -> String {

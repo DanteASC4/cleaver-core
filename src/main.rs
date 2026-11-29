@@ -1,6 +1,7 @@
 #[allow(dead_code)]
 mod audio;
 mod capture;
+mod clip_preview;
 mod db;
 mod error_log;
 mod fragment;
