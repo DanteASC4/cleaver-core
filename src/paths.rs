@@ -83,13 +83,11 @@ impl PathMan {
         let mut app_base = data_dir().unwrap();
         let mut frag_base = cache_dir().unwrap();
         let mut clips_base = video_dir().unwrap();
-        let mut manifest_base = frag_base.clone();
 
         cfg_base.push("cleaver");
         app_base.push("cleaver");
-        frag_base.push("cleaver");
+        frag_base.push("cleaver-data");
         clips_base.push("cleaver");
-        manifest_base.push("cleaver");
 
         // let init_seg_path_buf = frag_base.join(session_id).join("init.mp4");
         // let seg_path_buf = frag_base.join(session_id).join("chunk_$Number%04d$.m4s");

@@ -34,9 +34,9 @@ Rust background recorder: Windows DXGI/WGC screen capture + WASAPI audio -> FFmp
 ## Storage and paths (Windows, via `dirs`)
 
 - Settings: `%APPDATA%\cleaver\settings.json` (missing fields default; `framerate` must be 30 or 60).
-- Database: `%LOCALAPPDATA%\cleaver\cleaver.db` (Turso). Media and settings stay outside the DB.
-- Fragments: `%LOCALAPPDATA%\cleaver\<recording-id>\`; clips: `%USERPROFILE%\Videos\cleaver`.
-- Error log: `%LOCALAPPDATA%\cleaver\cleaver-errors.log` (also the panic hook target; entries include UTC timestamps). Set `DEBUG_MODE=1|true|yes|on` to additionally write diagnostics to `cleaver-info.log` in the same directory; without it the info log stays empty.
+- Database: `%APPDATA%\cleaver\cleaver.db` (Turso). Media and settings stay outside the DB.
+- Fragments: `%LOCALAPPDATA%\cleaver-data\<recording-id>\`; clip previews: `%LOCALAPPDATA%\cleaver-data\clip-thumbnails\<clip-id>\`; clips: `%USERPROFILE%\Videos\cleaver`.
+- Error log: `%APPDATA%\cleaver\cleaver-errors.log` (also the panic hook target; entries include UTC timestamps). Set `DEBUG_MODE=1|true|yes|on` to additionally write diagnostics to `cleaver-info.log` in the same directory; without it the info log stays empty.
 - Migrations are hardcoded batches (`INITIAL_SCHEMA`, `CLIP_SCHEMA`) in `src/db.rs`, applied idempotently via `CREATE ... IF NOT EXISTS` + `INSERT OR IGNORE schema_migrations`. Append a new batch; there is no migration framework.
 
 ## Fixtures and scratch
